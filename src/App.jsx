@@ -11,9 +11,40 @@ export default function App() {
   const [gain, setGain] = useState(1.2);
   const [smoothing, setSmoothing] = useState(0.8);
   const [dragging, setDragging] = useState(false);
+  const [desktopSources, setDesktopSources] = useState([]);
+  const [sourcePickerOpen, setSourcePickerOpen] = useState(false);
+  const [desktopError, setDesktopError] = useState('');
   const audio = useAudioAnalyser(audioRef);
 
   const uploadFile = () => fileInputRef.current?.click();
+  const startSystemAudio = async () => {
+    setDesktopError('');
+    if (!window.kymaticDesktop) {
+      audio.startSystemAudio();
+      return;
+    }
+
+    try {
+      const sources = await window.kymaticDesktop.getSources();
+      if (sources.length === 0) {
+        throw new Error('No screens or windows are available to capture.');
+      }
+      setDesktopSources(sources);
+      setSourcePickerOpen(true);
+    } catch (sourceError) {
+      setDesktopError(sourceError.message || 'Could not list desktop capture sources.');
+    }
+  };
+  const selectDesktopSource = async (source) => {
+    try {
+      await window.kymaticDesktop.selectSource(source.id);
+      setSourcePickerOpen(false);
+      setDesktopError('');
+      audio.startSystemAudio();
+    } catch (sourceError) {
+      setDesktopError(sourceError.message || 'Could not select this capture source.');
+    }
+  };
   const handleFile = (file) => {
     if (file) audio.loadFile(file);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -59,8 +90,12 @@ export default function App() {
         playing={audio.playing}
         currentTime={audio.currentTime}
         duration={audio.duration}
-        error={audio.error}
-        onSystemAudio={audio.startSystemAudio}
+        error={desktopError || audio.error}
+        desktopSources={desktopSources}
+        sourcePickerOpen={sourcePickerOpen}
+        onSelectDesktopSource={selectDesktopSource}
+        onCloseSourcePicker={() => setSourcePickerOpen(false)}
+        onSystemAudio={startSystemAudio}
         onUpload={uploadFile}
         onStop={audio.stop}
         onTogglePlayback={audio.togglePlayback}

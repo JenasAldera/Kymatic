@@ -4,6 +4,8 @@ import {
   CircleStop,
   Disc3,
   FileAudio,
+  Monitor,
+  AppWindow,
   Pause,
   Play,
   Radio,
@@ -46,6 +48,10 @@ export default function ControlHUD({
   currentTime,
   duration,
   error,
+  desktopSources,
+  sourcePickerOpen,
+  onSelectDesktopSource,
+  onCloseSourcePicker,
   onSystemAudio,
   onUpload,
   onStop,
@@ -88,6 +94,48 @@ export default function ControlHUD({
       </div>
 
       {error && <div className="inline-error" role="status">{error}</div>}
+      {sourcePickerOpen && (
+        <div className="source-picker-overlay" role="presentation" onClick={onCloseSourcePicker}>
+          <section
+            className="source-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="source-picker-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="source-picker-heading">
+              <div>
+                <span className="eyebrow">DESKTOP AUDIO CAPTURE</span>
+                <h2 id="source-picker-title">Choose a screen or window</h2>
+                <p>Audio is captured from your system output. Video is used only to select a source.</p>
+              </div>
+              <button type="button" className="icon-button" onClick={onCloseSourcePicker} aria-label="Close source picker">×</button>
+            </div>
+            <div className="source-grid">
+              {desktopSources.map((source) => {
+                const isScreen = source.id.startsWith('screen:');
+                const SourceIcon = isScreen ? Monitor : AppWindow;
+                return (
+                  <button
+                    className="source-card"
+                    type="button"
+                    key={source.id}
+                    onClick={() => onSelectDesktopSource(source)}
+                  >
+                    {source.thumbnail
+                      ? <img src={source.thumbnail} alt="" />
+                      : <div className="source-placeholder"><SourceIcon size={28} /></div>}
+                    <span className="source-card-label">
+                      <SourceIcon size={14} />
+                      <span>{source.name || (isScreen ? 'Display' : 'Window')}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
       {dragging && (
         <div className="drop-overlay">
           <div className="drop-card"><Upload size={24} /><span>Drop audio to visualize</span></div>
