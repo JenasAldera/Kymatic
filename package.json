@@ -11,7 +11,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "desktop:dev": "concurrently -k \"vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && electron .\"",
-    "desktop:dist": "npm run build && electron-builder --win nsis portable"
+    "desktop:dist": "npm run build && electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "latest",
